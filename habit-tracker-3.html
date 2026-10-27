@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#14213d">
+<title>Habit Tracker</title>
+<style>
+  :root{
+    --sheet:#f3f6fb;
+    --card:#ffffff;
+    --ink:#14213d;
+    --ink-soft:#5b6785;
+    --line:#dbe2ee;
+    --green:#1d9a55;
+    --green-soft:#e3f6ea;
+    --red:#d23f3f;
+    --red-soft:#fdeaea;
+    --amber:#d9980b;
+    --amber-soft:#fcf3dc;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--sheet);
+    color:var(--ink);
+    font-family:Roboto,'Segoe UI',-apple-system,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:48px;
+  }
+  h1,h2,.serif{font-family:Georgia,'Times New Roman',serif;}
+
+  header{
+    position:sticky;top:0;z-index:50;
+    background:var(--ink);color:#fff;
+    padding:12px 16px;
+    display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 2px 12px rgba(20,33,61,.25);
+  }
+  header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.2px;}
+  header .tag{font-size:12px;color:#aebbd8;margin-top:2px;}
+  #resetBtn{
+    background:transparent;color:#dfe6f5;
+    border:1.5px solid #4a5a82;border-radius:12px;
+    padding:9px 12px;font-size:12px;font-weight:600;
+  }
+  #resetBtn:active{background:#22325a;}
+
+  main{max-width:520px;margin:0 auto;padding:16px;}
+
+  /* stats: one strip, three cells */
+  .strip{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    background:var(--card);border:1px solid var(--line);
+    border-radius:20px;margin-bottom:14px;overflow:hidden;
+  }
+  .cell{padding:14px 6px;text-align:center;}
+  .cell + .cell{border-left:1px solid var(--line);}
+  .cell .big{font-family:Georgia,serif;font-size:30px;font-weight:700;line-height:1;}
+  .cell .sm{font-size:11.5px;color:var(--ink-soft);margin-top:6px;line-height:1.25;}
+  #stStreak{color:var(--green);}
+  .bar{height:5px;border-radius:3px;background:var(--line);margin:8px 14px 0;overflow:hidden;}
+  .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s,background .3s;}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:16px;margin-bottom:14px;
+  }
+  .card h2{margin:0 0 12px;font-size:17px;font-weight:700;}
+
+  /* week sheet */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .col{
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:8px 0 6px;border-radius:14px;border:1.5px solid transparent;
+  }
+  .col.today{border-color:var(--ink);}
+  .col .dn{font-size:11px;color:var(--ink-soft);font-weight:600;}
+  .col .dd{font-size:13px;font-weight:700;}
+  .dot{
+    width:24px;height:24px;border-radius:50%;
+    border:2px solid var(--line);background:#fff;
+  }
+  .dot.on{background:var(--green);border-color:var(--green);}
+  .dot.off{background:var(--red-soft);border-color:var(--red);}
+  .col .sc{font-size:12px;font-weight:700;color:var(--ink-soft);margin-top:2px;}
+  .col .sc.green{color:var(--green);}
+  .col .sc.amber{color:var(--amber);}
+  .col .sc.red{color:var(--red);}
+  .col.flash{animation:flash 1.2s ease-out;}
+  @keyframes flash{0%{background:var(--amber-soft);}100%{background:transparent;}}
+  .wk{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 6px;font-size:13px;color:var(--ink-soft);}
+  .wk b{font-family:Georgia,serif;font-size:20px;color:var(--ink);}
+  .wkbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;}
+  .wkbar i{display:block;height:100%;width:0;background:var(--red);transition:width .4s,background .3s;}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft);margin-top:12px;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend .dot{width:12px;height:12px;border-width:1.5px;}
+
+  /* form */
+  label.f{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:14px 0 6px;}
+  input[type=date],input[type=text],select,textarea{
+    width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;
+    background:#fafcff;color:var(--ink);font:inherit;font-size:15px;
+    -webkit-appearance:none;appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%235b6785' stroke-width='2' fill='none'/></svg>");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;
+  }
+  textarea{min-height:76px;resize:vertical;line-height:1.4;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);background:#fff;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  /* OMR-style habit rows */
+  .habits{display:flex;flex-direction:column;gap:10px;margin-top:4px;}
+  .habit{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:var(--red-soft);border:1.5px solid #f3bcbc;border-radius:16px;
+    padding:12px 14px;min-height:68px;font:inherit;color:var(--ink);
+    transition:background .15s,border-color .15s;
+  }
+  .habit .bubble{
+    flex:0 0 40px;width:40px;height:40px;border-radius:50%;
+    border:3px solid var(--red);background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s,border-color .15s;
+  }
+  .habit .bubble svg{width:20px;height:20px;opacity:0;}
+  .habit .txt{flex:1;}
+  .habit .ttl{font-size:16px;font-weight:700;}
+  .habit .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .habit .st{font-size:12px;font-weight:700;color:var(--red);}
+  .habit.done{background:var(--green-soft);border-color:#a6dcb9;}
+  .habit.done .bubble{background:var(--green);border-color:var(--green);}
+  .habit.done .bubble svg{opacity:1;}
+  .habit.done .st{color:var(--green);}
+  .habit:active{transform:scale(.99);}
+
+
+  /* start-steps under each habit */
+  .hgroup{display:flex;flex-direction:column;}
+  .stepsbtn{
+    display:flex;align-items:center;justify-content:space-between;width:100%;
+    background:#fff;border:1.5px solid var(--line);border-radius:12px;
+    padding:10px 14px;margin-top:6px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);
+    min-height:44px;
+  }
+  .stepsbtn .cnt{font-weight:700;color:var(--red);}
+  .stepsbtn .cnt.part{color:var(--amber);}
+  .stepsbtn .cnt.full{color:var(--green);}
+  .stepsbtn .chev{margin-left:8px;color:var(--ink-soft);transition:transform .2s;}
+  .stepsbtn[aria-expanded="true"] .chev{transform:rotate(180deg);}
+  .steps{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
+  .steps[hidden]{display:none;}
+  .step{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    background:#fff;border:1.5px solid var(--line);border-radius:12px;
+    padding:10px 12px;min-height:56px;font:inherit;color:var(--ink);
+  }
+  .step .sb{
+    flex:0 0 26px;width:26px;height:26px;border-radius:8px;
+    border:2.5px solid var(--red);background:#fff;position:relative;
+  }
+  .step .a{font-size:14px;font-weight:600;line-height:1.3;}
+  .step .b{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  .step.on{background:var(--green-soft);border-color:#a6dcb9;}
+  .step.on .sb{background:var(--green);border-color:var(--green);}
+  .step.on .sb::after{
+    content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;
+    border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);
+  }
+  .step:active{transform:scale(.99);}
+
+  .score{
+    margin-top:16px;border-radius:16px;padding:14px 18px;color:#fff;
+    background:var(--red);display:flex;align-items:center;justify-content:space-between;
+    transition:background .25s;
+  }
+  .score.amber{background:var(--amber);}
+  .score.green{background:var(--green);}
+  .score .l{font-size:13px;opacity:.9;}
+  .score .v{font-family:Georgia,serif;font-size:30px;font-weight:700;}
+  .score .v small{font-size:16px;font-weight:400;opacity:.85;}
+
+  .actions{display:flex;gap:10px;margin-top:16px;}
+  button{font-family:inherit;cursor:pointer;border:none;}
+  .primary{
+    flex:1.3;background:var(--ink);color:#fff;padding:15px;border-radius:14px;
+    font-size:15px;font-weight:700;
+  }
+  .primary:active{background:#0b1429;}
+  .secondary{
+    flex:1;background:#fff;color:var(--ink);border:1.5px solid var(--ink);
+    padding:15px;border-radius:14px;font-size:14px;font-weight:700;
+  }
+  .secondary:active{background:var(--sheet);}
+
+  .nudge{
+    font-size:13px;color:var(--ink-soft);line-height:1.45;
+    padding:0 4px;margin-bottom:14px;
+  }
+  .foot{text-align:center;font-size:12px;color:var(--ink-soft);margin-top:6px;}
+
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;
+    font-size:14px;font-weight:600;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:100;max-width:90%;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Habit tracker</h1>
+    <div class="tag">Study, write, move. Every day.</div>
+  </div>
+  <button id="resetBtn" type="button">Clear data</button>
+</header>
+
+<main>
+
+  <div class="strip">
+    <div class="cell"><div class="big" id="stStreak">0</div><div class="sm">Day streak<br>(3 of 3)</div></div>
+    <div class="cell"><div class="big" id="stPerfect">0</div><div class="sm">Perfect days</div></div>
+    <div class="cell">
+      <div class="big" id="stCons">0%</div><div class="sm">Consistency</div>
+      <div class="bar"><i id="consBar"></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="wkTitle">Last 7 days</h2>
+    <div class="week" id="week"></div>
+    <div class="wk"><span>7-day total</span><span><b id="wkN">0</b> of 21 done</span></div>
+    <div class="wkbar"><i id="wkBar"></i></div>
+    <div class="legend">
+      <span><i class="dot on"></i>Done</span>
+      <span><i class="dot off"></i>Unattended or missed</span>
+      <span><i class="dot"></i>Upcoming</span>
+    </div>
+    <div class="legend" style="margin-top:8px;">Rows from top: morning study, evening study, exercise. The selected date is the last column.</div>
+  </div>
+
+  <div class="nudge">Stuck? Set a 5-minute timer and write the answer to one question. If you still don't want to continue, stop. You've practised starting.</div>
+
+  <form class="card" id="form" autocomplete="off">
+    <h2>Daily check-in</h2>
+
+    <label class="f" for="date" style="margin-top:0;">Date</label>
+    <input type="date" id="date" required>
+
+    <label class="f">Habits</label>
+    <div class="habits" id="habits"></div>
+
+    <div class="score" id="score">
+      <span class="l">Total daily score</span>
+      <span class="v"><span id="scoreN">0</span><small> / 3</small></span>
+    </div>
+
+    <label class="f" for="mTopic">Morning topic</label>
+    <input type="text" id="mTopic" placeholder="e.g. Fundamental Rights">
+
+    <label class="f" for="eTopic">Evening topic</label>
+    <input type="text" id="eTopic" placeholder="e.g. Bank nationalisation">
+
+    <label class="f" for="answers">Answers written today</label>
+    <select id="answers"></select>
+
+    <label class="f" for="gaps">Gaps to fix tomorrow</label>
+    <textarea id="gaps" placeholder="What could you not recall or explain?"></textarea>
+
+    <div class="actions">
+      <button type="submit" class="primary">Save day</button>
+      <button type="button" class="secondary" id="csvBtn">Download CSV</button>
+    </div>
+  </form>
+
+  <div class="foot">Saved on this device only</div>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "habitTrackerEntries";
+  var HABITS = ["morning","evening","exercise"];
+  var DAY = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = { morning:false, evening:false, exercise:false };
+
+  // Five start-steps per habit, same technique order every time:
+  // 1 to-start list, 2 temptation bundling, 3 five-minute rule, 4 do-nothing rule, 5 accountability
+  var META = {
+    morning:{ title:"Morning study", sub:"1 hour of writing and explaining", steps:[
+      {t:"Notebook, pen and question 1 are on the desk", h:"To-start list: set up last night"},
+      {t:"Favourite chai or coffee is beside me", h:"Temptation bundling: only while studying"},
+      {t:"Wrote the answer to question 1 within 5 minutes", h:"Five-minute rule"},
+      {t:"Phone is in another room. If stuck, I sit, not scroll", h:"Do-nothing rule"},
+      {t:"Told my check-in person today's target", h:"Accountability"}
+    ]},
+    evening:{ title:"Evening study", sub:"1 hour of recall and teach-back", steps:[
+      {t:"Mistakes page is open with the first 3 prompts", h:"To-start list: written this morning"},
+      {t:"Tea or a snack is ready at my study spot", h:"Temptation bundling: only while studying"},
+      {t:"Did 5 minutes of blank-page recall of the morning topic", h:"Five-minute rule"},
+      {t:"TV and phone are off. I study or sit quietly", h:"Do-nothing rule"},
+      {t:"Sent my target: 10 PYQs and 1 written answer", h:"Accountability"}
+    ]},
+    exercise:{ title:"Exercise", sub:"30 minutes", steps:[
+      {t:"Shoes and clothes are laid out where I can see them", h:"To-start list: set up last night"},
+      {t:"Played the playlist or podcast kept only for exercise", h:"Temptation bundling"},
+      {t:"Moved for just 5 minutes, then decided to go on", h:"Five-minute rule"},
+      {t:"No scrolling first. I exercise or sit doing nothing", h:"Do-nothing rule"},
+      {t:"Told someone my workout time and reported back", h:"Accountability"}
+    ]}
+  };
+  var steps = { morning:[0,0,0,0,0], evening:[0,0,0,0,0], exercise:[0,0,0,0,0] };
+  function stepCount(h){ return steps[h].filter(Boolean).length; }
+  var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function buildHabits(){
+    var box = $("habits");
+    HABITS.forEach(function(h){
+      var m = META[h], g = document.createElement("div");
+      g.className = "hgroup";
+      var html =
+        '<button type="button" class="habit" data-k="'+h+'">' +
+          '<span class="bubble">'+TICK+'</span>' +
+          '<span class="txt"><div class="ttl">'+m.title+'</div><div class="sub">'+m.sub+'</div></span>' +
+          '<span class="st">Unattended</span>' +
+        '</button>' +
+        '<button type="button" class="stepsbtn" data-k="'+h+'" aria-expanded="false">' +
+          '<span>5 start steps</span><span><span class="cnt">0/5</span><span class="chev">&#9662;</span></span>' +
+        '</button>' +
+        '<div class="steps" data-k="'+h+'" hidden>';
+      m.steps.forEach(function(st,i){
+        html += '<button type="button" class="step" data-k="'+h+'" data-i="'+i+'">' +
+          '<span class="sb"></span><span><div class="a">'+st.t+'</div><div class="b">'+st.h+'</div></span></button>';
+      });
+      g.innerHTML = html + '</div>';
+      box.appendChild(g);
+    });
+  }
+  buildHabits();
+
+  // ---- storage (falls back to memory if localStorage is blocked) ----
+  var mem = {};
+  var canStore = (function(){
+    try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }
+    catch(e){ return false; }
+  })();
+  function load(){
+    if(!canStore) return mem;
+    try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; }
+  }
+  function save(data){
+    if(!canStore){ mem = data; return; }
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }
+    catch(e){ toast("Could not save: storage unavailable"); }
+  }
+
+  // ---- helpers ----
+  function key(d){
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  function cls(n){ return n===3 ? "green" : n===2 ? "amber" : "red"; }
+  function score(){ return HABITS.filter(function(h){ return state[h]; }).length; }
+  var tt;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove("show"); }, 2000);
+  }
+
+  // answers dropdown 0-10
+  for(var i=0;i<=10;i++){
+    var o = document.createElement("option"); o.value=i; o.textContent=i; $("answers").appendChild(o);
+  }
+
+  // ---- form ----
+  function paintHabits(){
+    HABITS.forEach(function(h){
+      var b = document.querySelector('.habit[data-k="'+h+'"]');
+      b.classList.toggle("done", state[h]);
+      b.querySelector(".st").textContent = state[h] ? "Done" : "Unattended";
+      var n = stepCount(h);
+      var cnt = document.querySelector('.stepsbtn[data-k="'+h+'"] .cnt');
+      cnt.textContent = n + "/5";
+      cnt.className = "cnt" + (n===5 ? " full" : n>0 ? " part" : "");
+      document.querySelectorAll('.step[data-k="'+h+'"]').forEach(function(el){
+        el.classList.toggle("on", !!steps[h][+el.getAttribute("data-i")]);
+      });
+    });
+    var s = score();
+    $("scoreN").textContent = s;
+    $("score").className = "score " + cls(s);
+  }
+
+  function fillForm(k){
+    var e = load()[k];
+    HABITS.forEach(function(h){
+      state[h] = e ? !!e[h] : false;
+      steps[h] = (e && e.steps && e.steps[h]) ? e.steps[h].slice() : [0,0,0,0,0];
+    });
+    $("mTopic").value = e ? e.morningTopic : "";
+    $("eTopic").value = e ? e.eveningTopic : "";
+    $("answers").value = e ? e.answers : "0";
+    $("gaps").value = e ? e.gaps : "";
+    paintHabits();
+  }
+
+  $("habits").addEventListener("click", function(ev){
+    var t = ev.target.closest("button");
+    if(!t) return;
+    var h = t.getAttribute("data-k");
+    if(t.classList.contains("habit")){
+      state[h] = !state[h];
+    } else if(t.classList.contains("stepsbtn")){
+      var panel = document.querySelector('.steps[data-k="'+h+'"]');
+      var open = panel.hasAttribute("hidden");
+      if(open) panel.removeAttribute("hidden"); else panel.setAttribute("hidden","");
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+      return;
+    } else if(t.classList.contains("step")){
+      var i = +t.getAttribute("data-i");
+      steps[h][i] = steps[h][i] ? 0 : 1;
+    }
+    paintHabits();
+  });
+
+  $("date").addEventListener("change", function(){
+    if($("date").value) fillForm($("date").value);
+    render();
+  });
+
+  $("form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var k = $("date").value;
+    if(!k){ toast("Pick a date first"); return; }
+    var data = load();
+    data[k] = {
+      morning: state.morning, evening: state.evening, exercise: state.exercise,
+      steps: { morning: steps.morning.slice(), evening: steps.evening.slice(), exercise: steps.exercise.slice() },
+      morningTopic: $("mTopic").value.trim(),
+      eveningTopic: $("eTopic").value.trim(),
+      answers: $("answers").value,
+      gaps: $("gaps").value.trim(),
+      score: score()
+    };
+    save(data);
+    render(k);
+    window.scrollTo({top:0, behavior:"smooth"});
+    toast("Saved " + k + " (" + data[k].score + " of 3)");
+  });
+
+  // ---- dashboard ----
+  function streak(data){
+    var d = new Date(), n = 0;
+    // today only counts once it is perfect; an unfinished today doesn't break the streak
+    var t = data[key(d)];
+    if(!t || t.score !== 3) d.setDate(d.getDate()-1);
+    while(true){
+      var e = data[key(d)];
+      if(e && e.score === 3){ n++; d.setDate(d.getDate()-1); } else break;
+    }
+    return n;
+  }
+
+  function renderStats(data){
+    var days = Object.keys(data), pts = 0, perfect = 0;
+    days.forEach(function(k){ pts += data[k].score; if(data[k].score===3) perfect++; });
+    var cons = days.length ? Math.round(pts/(days.length*3)*100) : 0;
+    $("stStreak").textContent = streak(data);
+    $("stPerfect").textContent = perfect;
+    $("stCons").textContent = cons + "%";
+    var bar = $("consBar");
+    bar.style.width = cons + "%";
+    bar.style.background = cons>=75 ? "var(--green)" : cons>=40 ? "var(--amber)" : "var(--red)";
+  }
+
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function parseKey(k){
+    var p = k.split("-");
+    return new Date(+p[0], +p[1]-1, +p[2]);
+  }
+
+  function renderWeek(data, flashKey){
+    var w = $("week"); w.innerHTML = "";
+    var todayKey = key(new Date());
+    var endKey = $("date").value || todayKey;
+    var end = parseKey(endKey);
+    var total = 0;
+    for(var i=6;i>=0;i--){
+      var d = new Date(end); d.setDate(end.getDate()-i);
+      var k = key(d), e = data[k], past = k < todayKey;
+      var col = document.createElement("div");
+      col.className = "col" + (k===endKey ? " today" : "") + (k===flashKey ? " flash" : "");
+      col.innerHTML = '<div class="dn">'+DAY[d.getDay()]+'</div><div class="dd">'+d.getDate()+'</div>';
+      HABITS.forEach(function(h){
+        var dot = document.createElement("i");
+        dot.className = "dot" + (e ? (e[h] ? " on" : " off") : (past ? " off" : ""));
+        col.appendChild(dot);
+      });
+      var sc = document.createElement("div");
+      if(e){ total += e.score; sc.className = "sc " + cls(e.score); sc.textContent = e.score + "/3"; }
+      else if(past){ sc.className = "sc red"; sc.textContent = "0/3"; }
+      else { sc.className = "sc"; sc.textContent = "-"; }
+      col.appendChild(sc);
+      w.appendChild(col);
+    }
+    var first = new Date(end); first.setDate(end.getDate()-6);
+    $("wkTitle").textContent = first.getDate()+" "+MON[first.getMonth()]+" to "+end.getDate()+" "+MON[end.getMonth()];
+    $("wkN").textContent = total;
+    var bar = $("wkBar");
+    bar.style.width = Math.round(total/21*100) + "%";
+    bar.style.background = total>=15 ? "var(--green)" : total>=8 ? "var(--amber)" : "var(--red)";
+  }
+
+  function render(flashKey){
+    var data = load();
+    renderStats(data);
+    renderWeek(data, flashKey);
+  }
+
+  // ---- CSV ----
+  function esc(v){
+    var s = String(v == null ? "" : v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }
+  function cnt(e,h){ return (e.steps && e.steps[h]) ? e.steps[h].filter(Boolean).length : 0; }
+  $("csvBtn").addEventListener("click", function(){
+    var data = load(), keys = Object.keys(data).sort();
+    if(!keys.length){ toast("Nothing to export yet"); return; }
+    var rows = [["Date","Morning Study","Evening Study","Exercise","Morning Start Steps","Evening Start Steps","Exercise Start Steps","Morning Topic","Evening Topic","Answers Written","Gaps to Fix","Score"].join(",")];
+    keys.forEach(function(k){
+      var e = data[k];
+      rows.push([k, e.morning?"Yes":"No", e.evening?"Yes":"No", e.exercise?"Yes":"No",
+        cnt(e,"morning"), cnt(e,"evening"), cnt(e,"exercise"),
+        e.morningTopic, e.eveningTopic, e.answers, e.gaps, e.score].map(esc).join(","));
+    });
+    var csv = rows.join("\n");
+    try{
+      var url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8;"}));
+      var a = document.createElement("a");
+      a.href = url; a.download = "habit-tracker.csv"; a.style.display = "none";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+      toast("CSV downloaded");
+    }catch(err){
+      var a2 = document.createElement("a");
+      a2.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+      a2.download = "habit-tracker.csv"; a2.target = "_blank";
+      document.body.appendChild(a2); a2.click(); document.body.removeChild(a2);
+    }
+  });
+
+  // ---- reset ----
+  $("resetBtn").addEventListener("click", function(){
+    if(!confirm("Delete all saved days? This cannot be undone.")) return;
+    if(canStore){ try{ localStorage.removeItem(KEY); }catch(e){} } else { mem = {}; }
+    $("date").value = key(new Date());
+    fillForm($("date").value);
+    render();
+    toast("All data cleared");
+  });
+
+  // ---- init ----
+  $("date").value = key(new Date());
+  fillForm($("date").value);
+  render();
+  if(!canStore) toast("Storage is blocked. Open this page in Chrome so data persists.");
+})();
+</script>
+</body>
+</html>
