@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat the Charged Me</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e5e0d6;--ok:#2f855a;--warn:#c05621;--bad:#c53030}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:14px 12px 90px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.rule{background:#1f2328;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:12px}
+.rule b{color:#ffd479}
+.datebar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;position:sticky;top:6px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.datebar .d{flex:1;text-align:center;font-weight:600}
+.datebar .d small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
+button.pri{background:#1f2328;color:#fff;border-color:#1f2328}
+button.del{border-color:#f3c4c4;color:#b42318;padding:6px 10px}
+.banner{border-radius:12px;padding:11px 14px;margin:12px 0 0;font-size:15px}
+.banner.miss{background:#fff1f0;border:1px solid #f3c4c4;color:#7a1f1f}
+.total{margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.bar{height:10px;background:#ece7dc;border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.minrow{display:flex;gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:15px}
+.minrow input{width:22px;height:22px;accent-color:#b7791f}
+.minbox{margin-top:8px;background:#fffaf0;border:1px solid #f6e0b5;border-radius:10px;padding:8px 12px;font-size:15px}
+.minbox ul li{padding:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;margin:14px 0;overflow:hidden}
+.card h2{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+.chead{padding:12px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--c) 7%,#fff)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:3px;margin-top:8px}
+.dots span{flex:1;height:14px;border-radius:3px;background:#ece7dc}
+.dots span.p{background:color-mix(in srgb,var(--c) 40%,#fff)}
+.dots span.f{background:var(--c)}
+.dots span.today{outline:2px solid #1f2328;outline-offset:1px}
+.dots span.slip{background:#f4b4b4}
+ul{list-style:none;margin:0;padding:0}
+li.item{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-bottom:1px solid #f1ede5}
+li.item:last-child{border-bottom:none}
+li.item label{display:flex;gap:12px;align-items:flex-start;flex:1;cursor:pointer}
+li.item input[type=checkbox]{width:24px;height:24px;flex:0 0 24px;margin:0;accent-color:var(--c)}
+li.item.done .t{color:var(--mute);text-decoration:line-through}
+li.item input[type=text],textarea,.edit-in{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fffdf8}
+.addrow{display:flex;gap:8px;padding:10px 14px;background:#fbf9f4}
+.slip{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff6f4;font-size:14px;color:#7a2e1b;border-top:1px dashed #f0cfc6}
+.slip input{width:20px;height:20px;accent-color:var(--bad)}
+.section-title{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:24px 4px 6px}
+.ifthen li{padding:10px 14px;border-bottom:1px solid #f1ede5;font-size:15px}
+.ifthen li b{color:var(--warn)}
+/* timetable */
+.tt li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:10px 14px;border-bottom:1px solid #f1ede5}
+.tt li:last-child{border-bottom:none}
+.tt .tm{font-weight:700;font-size:14px;color:#2b6cb0}
+.tt .tx{font-size:15px}
+.tt .why{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.tt li.risk{background:#fff4f2}
+.tt li.risk .tm{color:var(--bad)}
+.tt li.now{background:#eef6ff;box-shadow:inset 4px 0 0 #2b6cb0}
+.tt li.edit{grid-template-columns:1fr;gap:6px}
+.tt .er{display:flex;gap:6px;align-items:center;font-size:14px}
+/* journal & review */
+.field{padding:10px 14px;border-bottom:1px solid #f1ede5}
+.field:last-child{border-bottom:none}
+.field label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.field label span{font-weight:400;color:var(--mute);font-size:13px;display:block}
+textarea{min-height:64px;resize:vertical}
+.wk{width:100%;border-collapse:collapse;font-size:14px}
+.wk td{padding:6px 0;border-bottom:1px solid #f1ede5}
+.wk td:last-child{text-align:right;font-weight:600}
+.wk tr.low td{color:var(--bad)}
+.roll li{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid #f1ede5}
+.roll li:last-child{border-bottom:none}
+.roll input[type=checkbox]{width:24px;height:24px;flex:0 0 24px;accent-color:#0f766e;margin:0}
+.roll .wkn{font-weight:700;color:#0f766e;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
+summary{font-weight:600;cursor:pointer}
+details p,details li{font-size:15px}
+details ol{padding-left:20px;margin:8px 0}
+details ol li{list-style:decimal;padding:2px 0}
+.editbadge{display:none;background:#ffd479;color:#1f2328;border-radius:8px;padding:6px 10px;font-size:14px;margin-top:10px}
+body.editing .editbadge{display:block}
+.toast{position:fixed;left:50%;bottom:70px;z-index:40;transform:translateX(-50%);background:#1f2328;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.fab{position:fixed;right:14px;bottom:14px;z-index:9;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.jump a{font-size:13px;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:20px;padding:5px 10px}
+.sosbtn{position:fixed;left:14px;bottom:14px;z-index:9;background:#c53030;color:#fff;border-color:#c53030;font-weight:700;box-shadow:0 4px 12px rgba(197,48,48,.4)}
+.sos{position:fixed;inset:0;background:#fffdf8;z-index:30;display:none;flex-direction:column}
+.sos.open{display:flex}
+.sostop{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#1f2328}
+.sostabs{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.sostabs button{background:#2d333b;color:#ddd;border-color:#444;white-space:nowrap;padding:8px 10px;font-size:15px}
+.sostabs button.on{background:#c53030;color:#fff;border-color:#c53030}
+.sosx{background:#2d333b;color:#fff;border-color:#444}
+.soswave{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#fff1f0;border-bottom:1px solid #f3c4c4}
+.soswave button{font-size:14px;padding:6px 10px}
+#wavet{font-weight:700;font-size:20px;color:#c53030;font-variant-numeric:tabular-nums}
+.sosbody{flex:1;overflow-y:auto;padding:6px 16px 40px;max-width:600px;margin:0 auto;width:100%}
+.sosbody h2{font-size:24px;color:#c53030;margin:14px 0 6px}
+.sosbody h3{font-size:18px;margin:22px 0 6px;padding-top:14px;border-top:1px solid #eee5d6}
+.sosbody p{font-size:17px;margin:6px 0}
+.sosbody .big{font-size:18px;background:#1f2328;color:#fff;padding:12px 14px;border-radius:10px}
+.sosbody .say{font-size:19px;font-weight:700;color:#2b6cb0;background:#eef6ff;padding:10px 12px;border-radius:10px}
+.sosbody .q{font-weight:700;font-size:19px;color:#c53030}
+.sosbody blockquote{margin:10px 0;padding:10px 14px;border-left:5px solid #2f855a;background:#f0fff4;font-size:18px;font-weight:600;color:#22543d;border-radius:0 10px 10px 0}
+.sosbody ul{margin:6px 0}
+.sosbody ul li{font-size:17px;padding:7px 10px;margin:5px 0;border-radius:8px;background:#f6f2ea}
+.sosbody ul.film li{border-left:4px solid #c53030}
+.sosbody ul.do li{border-left:4px solid #2f855a}
+.sosbody ul.halt li{border-left:4px solid #b7791f}
+.sosbody .help{margin-top:22px;font-size:15px;background:#fff6f4;border:1px solid #f3c4c4;padding:10px 12px;border-radius:10px}
+body.sos-open{overflow:hidden}
+.mywhy{margin:12px 0;background:#fffaf0;border:1px dashed #d69e2e;border-radius:10px;padding:10px 12px}
+.mywhy label{display:block;font-weight:700;font-size:15px;margin-bottom:6px;color:#744210}
+.mywhy textarea{font-size:17px;min-height:70px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Beat the Charged Me</h1>
+  <p class="sub">Plans written for the tempted me, not the calm me. Tick daily.</p>
+  <div class="rule">Rule: <b>Remove the choice. Don't rely on fighting it.</b><br>If a step needs willpower in the moment, rewrite it.</div>
+
+  <div class="datebar">
+    <button id="prev" aria-label="Previous day">◀</button>
+    <div class="d" id="dlabel"></div>
+    <button id="next" aria-label="Next day">▶</button>
+  </div>
+  <div class="jump">
+    <a href="#s-time">⏰ Timetable</a><a href="#sections">✅ Steps</a><a href="#s-if">↪ If–Then</a><a href="#s-journal">📝 Journal</a><a href="#s-week">📅 Weekly review</a><a href="#s-roll">🪜 Rollout</a>
+  </div>
+  <div class="editbadge">✏️ Edit mode: change, add or delete anything. Tap "Done editing" when finished.</div>
+
+  <div id="missBanner"></div>
+
+  <div class="total">
+    <div style="display:flex;justify-content:space-between"><b>Today's kept promises</b><span id="totaltxt"></span></div>
+    <div class="bar"><i id="totalbar"></i></div>
+    <label class="minrow"><input type="checkbox" id="minday"> <span>Heavy work day: do the <b>minimum version</b></span></label>
+    <div id="minbox"></div>
+  </div>
+
+  <div class="section-title" id="s-time">⏰ Daily timetable</div>
+  <div class="card" style="--c:#2b6cb0">
+    <ul class="tt" id="tt"></ul>
+    <div class="addrow" id="ttadd" style="display:none"></div>
+  </div>
+
+  <div class="section-title">✅ Daily steps</div>
+  <div id="sections"></div>
+
+  <div class="section-title" id="s-if">↪ My If–Then rules (decided in advance)</div>
+  <div class="card" style="--c:#c05621">
+    <ul class="ifthen" id="ifthen"></ul>
+    <div class="addrow" id="ifadd" style="display:none"></div>
+  </div>
+
+  <div class="section-title" id="s-journal">📝 3-line evening journal (9:30 pm)</div>
+  <div class="card" style="--c:#6b46c1">
+    <div class="field"><label>1. What went well today?<span>Even small: "Got out of bed in 1 minute."</span></label><textarea data-j="good"></textarea></div>
+    <div class="field"><label>2. What triggered a negative thought or urge?<span>Time, place, feeling, the story the mind told.</span></label><textarea data-j="trig"></textarea></div>
+    <div class="field"><label>3. One change for tomorrow<span>Change the setup, not "try harder".</span></label><textarea data-j="change"></textarea></div>
+  </div>
+
+  <div class="section-title" id="s-week">📅 Weekly review (Sunday, 20 min)</div>
+  <div class="card" style="--c:#0f766e">
+    <div class="chead"><b id="wklabel"></b>
+      <table class="wk" id="wktable"></table>
+    </div>
+    <div class="field"><label>Weakest group this week<span>Auto-suggested from your ticks. Change it if you disagree.</span></label><textarea data-w="weak" style="min-height:44px"></textarea></div>
+    <div class="field"><label>The ONE step I will change<span>Make it remove a choice, e.g. "Charge phone in the hall".</span></label><textarea data-w="change"></textarea></div>
+    <div class="field"><label>Next week's study topics (APPSC)</label><textarea data-w="topics"></textarea></div>
+  </div>
+
+  <div class="section-title" id="s-roll">🪜 4-week rollout: add one layer per week</div>
+  <div class="card" style="--c:#0f766e">
+    <ul class="roll" id="roll"></ul>
+  </div>
+
+  <details>
+    <summary>The systems behind this page</summary>
+    <ol>
+      <li><b>Fixed sleep and wake times</b>: the same wake time every day, weekends too. Poor sleep weakens willpower and mood.</li>
+      <li><b>Habit stacking</b>: attach each new habit to an old one. "After I brush, I put on my shoes."</li>
+      <li><b>If–Then plans</b>: one written rule for each danger moment.</li>
+      <li><b>Environment design</b>: phone outside the bedroom, no alcohol at home.</li>
+      <li><b>Minimum version</b>: on heavy work days, do the small version and keep the streak alive.</li>
+      <li><b>Never miss twice</b>: missing one day is an accident. Missing two days starts a new habit.</li>
+      <li><b>3-line journal</b>: writing a thought down creates distance from it.</li>
+      <li><b>Weekly review</b>: find the weakest group and change ONE step.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>How to use this page</summary>
+    <ol>
+      <li>Tick the steps as you do them. Mark the "night before" steps at night.</li>
+      <li>A square in the 14-day strip turns full colour when you keep 80%+ of that group's steps.</li>
+      <li>Slipped? Tick "I slipped today", write the trigger in the journal, and restart at the next hour.</li>
+      <li>Tap <b>Edit steps</b> to change the timetable, steps, groups, rules and minimum version.</li>
+      <li>Ticks are saved in this browser on this phone. Tap <b>Backup</b> weekly.</li>
+    </ol>
+  </details>
+
+  <div class="tools">
+    <button id="addsec" style="display:none">+ Add new group</button>
+    <button id="exp">Backup (download)</button>
+    <button id="imp">Restore backup</button>
+    <button id="reset" class="del">Reset all</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</div>
+<button class="fab pri" id="editbtn">✏️ Edit steps</button>
+<button class="sosbtn" id="sosbtn">🛑 Urge? Read</button>
+<div class="sos" id="sos" aria-hidden="true">
+ <div class="sostop">
+  <div class="sostabs">
+   <button data-sos="u" class="on">🛡️ Urge</button><button data-sos="a">🚫 Alcohol</button><button data-sos="n">🧠 Thoughts</button><button data-sos="f">💪 Fitness</button><button data-sos="s">📚 Study</button>
+  </div>
+  <button class="sosx" id="sosx" aria-label="Close">✕</button>
+ </div>
+ <div class="soswave"><button id="wavebtn">⏱ Start 15-minute wave timer</button><span id="wavet"></span></div>
+ <div class="sosbody">
+
+ <section data-p="u">
+  <h2>🛑 STOP. Read this slowly.</h2>
+  <p class="big">First: <b>stand up. Right now.</b><br>Read the rest standing, or walking to another room.</p>
+  <h3>1. Name it.</h3>
+  <p class="say">"This is an urge. It is not me. It is not an order."</p>
+  <p>The mind is telling a story: <i>"Just once more. It will feel good."</i><br>Notice that it's a <b>story</b>, not a fact.<br>You've heard this story hundreds of times. It has never once kept its promise.</p>
+  <h3>2. Play the whole film, not the trailer.</h3>
+  <p>The urge shows you only the first 2 minutes. Watch the full film:</p>
+  <ul class="film"><li><b>2 min</b> excitement</li><li><b>10 min</b> emptiness</li><li><b>1 hour</b> regret, a broken promise, a lost morning</li><li><b>Next day</b> less self-respect, and an even stronger urge</li></ul>
+  <p class="q">Is the trailer worth the whole film?</p>
+  <h3>3. It's only a wave.</h3>
+  <p>An urge rises, peaks and falls, usually within <b>15 minutes</b>. It <i>feels</i> like it will grow forever. It never does.<br>You don't have to fight it. Just <b>don't feed it</b>, and watch it pass.</p>
+  <blockquote>You are the one watching the wave, not the wave itself.</blockquote>
+  <h3>4. What do I actually need?</h3>
+  <ul class="halt"><li><b>H</b>ungry?</li><li><b>A</b>ngry or anxious?</li><li><b>L</b>onely?</li><li><b>T</b>ired or bored?</li></ul>
+  <p>Fix the real need: eat, walk, call someone, rest.</p>
+  <h3>5. Just 15 minutes.</h3>
+  <p>Don't promise "never again." Promise only: <b>"Not for the next 15 minutes."</b> Anyone can wait 15 minutes. After that, decide again.</p>
+  <h3>6. Think of tomorrow morning.</h3>
+  <p>Picture yourself waking at 6 am after <b>keeping</b> this promise: calm, clean, proud, ready to study.<br>Then picture waking up after <b>breaking</b> it.</p>
+  <p class="q">Which man do you want to wake up as?</p>
+  <h3>7. Do ONE of these now:</h3>
+  <ul class="do"><li>🚶 Go outside and walk for 10 minutes</li><li>💧 Splash cold water on your face, drink a glass of water</li><li>👥 Go to where family or other people are</li><li>📞 Call a friend, about anything</li><li>📖 Open your study page, read just one line</li></ul>
+  <h3>8. If you've already slipped:</h3>
+  <p>No punishment. No "the day is ruined."<br>One slip is an <b>accident</b>. Two in a row start a <b>habit</b>.<br>Write the trigger in the journal. Restart <b>at the next hour</b>, not tomorrow.</p>
+  <blockquote>Self-respect isn't built by never falling.<br>It's built by getting up quickly, every time.</blockquote>
+ </section>
+
+ <section data-p="a" hidden>
+  <h2>🛑 STOP. Read this slowly.</h2>
+  <p class="big">First: <b>put the glass down, or walk away</b> from the shop, the bar or the person offering.<br>Read the rest standing.</p>
+  <h3>1. Name it.</h3>
+  <p class="say">"This is a craving. It is not thirst. It is not a need."</p>
+  <p>The mind's story: <i>"Just one. I deserve it after this day. It will relax me."</i><br>Ask honestly: <b>has "just one" ever stayed one?</b></p>
+  <h3>2. Play the whole film, not the trailer.</h3>
+  <ul class="film"><li><b>10 min</b> warmth, relief</li><li><b>1 hour</b> "one more", then another</li><li><b>Night</b> broken sleep, awake at 3 am, heart racing</li><li><b>Morning</b> heavy head, no exercise, no study, dull at the branch, short-tempered at home</li><li><b>Next evening</b> the craving comes back stronger</li></ul>
+  <p class="q">Is the trailer worth the whole film?</p>
+  <h3>3. Alcohol is a high-interest loan.</h3>
+  <p>It doesn't remove stress. It <b>borrows calm from tomorrow</b> and charges interest: worse sleep, more anxiety the next day, a stronger craving.<br>You would never sanction a loan like this. Don't sanction it to yourself.</p>
+  <h3>4. It's only a wave.</h3>
+  <p>A craving peaks and fades in about <b>15–20 minutes</b>. Don't fight it. Don't feed it. Watch it pass.</p>
+  <blockquote>You are the one watching the wave, not the wave itself.</blockquote>
+  <h3>5. What do I actually need?</h3>
+  <p>The evening craving is usually <b>a tired body + a stressful day + an empty stomach</b>, wearing a disguise.</p>
+  <ul class="halt"><li><b>H</b>ungry? Eat something now. Cravings are stronger on an empty stomach.</li><li><b>A</b>ngry or anxious? Walk it off.</li><li><b>L</b>onely? Call someone, sit with family.</li><li><b>T</b>ired? Bath, then rest.</li></ul>
+  <h3>6. Just 15 minutes.</h3>
+  <p>Not "never again". Only: <b>"Not for the next 15 minutes."</b> Make tea. Hold the cup. Decide again after.</p>
+  <h3>7. Think of tomorrow at 5:30 am.</h3>
+  <p>Waking up <b>clear</b>: exercise, study, sharp at work, patient at home.<br>Or waking up <b>heavy</b>, with regret.</p>
+  <p class="q">Which man do you want to wake up as?</p>
+  <h3>8. Do ONE of these now:</h3>
+  <ul class="do"><li>🚪 Leave the place, or go to another room</li><li>☕ Make tea, lime water or buttermilk, and hold it</li><li>🍲 Eat something</li><li>🚶 Walk for 15 minutes</li><li>👥 Sit with family, or call a friend</li></ul>
+  <h3>9. At a social event:</h3>
+  <p>Have one ready line: <b>"Not today. I have an early start tomorrow."</b><br>Keep a soft drink in your hand, so no one fills an empty one. Leave when the group gets loud.</p>
+  <h3>10. If you've already had one:</h3>
+  <p>One drink is <b>not a reason for a second</b>. Stop here.<br>Drink water, eat, go to sleep. Write the trigger in the journal. Restart at the next hour.</p>
+  <blockquote>Stopping at one is also a kept promise.</blockquote>
+ </section>
+
+ <section data-p="n" hidden>
+  <h2>🛑 STOP. Read this slowly.</h2>
+  <p class="big">First: <b>sit up straight or stand.</b><br>Take 3 slow breaths, making each breath out longer than the breath in.</p>
+  <h3>1. Name it.</h3>
+  <p class="say">"I'm having the thought that…"</p>
+  <p>Not "I am useless", but "I'm having the thought that I am useless."<br>Then name the feeling: <b>worry, anger, guilt, shame, sadness.</b></p>
+  <blockquote>A feeling is not a fact. A thought is not an order.</blockquote>
+  <h3>2. Which trap is this?</h3>
+  <ul class="film"><li><b>All-or-nothing</b> "I always fail."</li><li><b>Mind reading</b> "They think I'm useless."</li><li><b>Fortune telling</b> "It will surely go badly."</li><li><b>Making it a disaster</b> "This will ruin everything."</li><li><b>Should</b> "I should be perfect by now."</li></ul>
+  <p>Once you've spotted the trap, you're already half out of it.</p>
+  <h3>3. Ask three questions:</h3>
+  <ul class="do"><li>Is it <b>100% true</b>? What is the evidence against it?</li><li>What would I say to a <b>friend</b> who said this about himself?</li><li>Does this thought help me <b>act</b>, or does it only <b>hurt</b>?</li></ul>
+  <h3>4. Rewrite it, true and fair:</h3>
+  <p><s>"I always fail."</s><br>→ <b>"I slipped this morning. I kept 3 promises yesterday. I'm learning."</b></p>
+  <h3>5. Thoughts are weather.</h3>
+  <p>Clouds come, stay a while, and pass. The sky is never damaged by a cloud.</p>
+  <blockquote>You are the sky, not the weather.</blockquote>
+  <h3>6. Can I do something about it now?</h3>
+  <p><b>Yes</b> → do the smallest step in the next 2 minutes. Send the message, make the list, open the book.<br><b>No</b> → write it down. Give it <b>15 minutes of "worry time" tomorrow at 7:45 pm.</b> Let it go until then.</p>
+  <h3>7. Change the body to change the mind.</h3>
+  <p>Most dark thoughts are <b>tiredness, hunger or loneliness talking</b>.</p>
+  <blockquote>Never trust a conclusion you reach after 10 pm.</blockquote>
+  <h3>8. Do ONE of these now:</h3>
+  <ul class="do"><li>🚶 Walk for 10 minutes, outside if possible</li><li>💧 Splash cold water on your face</li><li>☀️ Get some sunlight or fresh air</li><li>👥 Talk to someone about anything</li><li>✍️ Write the 3-line journal</li><li>😴 If it's late: sleep. Decide tomorrow.</li></ul>
+  <h3>9. Speak to yourself like a good elder brother would:</h3>
+  <p>Firm, but kind. "You fell. Get up. You're doing better than last month."</p>
+  <p class="help">If the thoughts become hopeless, or turn to harming yourself, talk to someone today. <b>Tele-MANAS: 14416</b> (Government of India, free, 24×7).</p>
+ </section>
+ <section data-p="f" hidden>
+  <h2>🛑 STOP. Read this slowly.</h2>
+  <p class="big">First: <b>stand up and put on your shoes.</b><br>Only the shoes. Nothing else is required yet.</p>
+  <h3>1. Name it.</h3>
+  <p class="say">"This is resistance. It is not tiredness."</p>
+  <p>The mind's story: <i>"I'm too tired today. I'll do it tomorrow."</i><br>After a desk day, your <b>mind</b> is tired, not your body. Your body has been sitting all day and is asking to move.</p>
+  <blockquote>Movement doesn't use up energy. It creates energy.</blockquote>
+  <h3>2. Why I must care</h3>
+  <ul class="do"><li>💪 <b>Urges get weaker</b>: exercise is the strongest natural defence against cravings</li><li>🧠 <b>Mood lifts</b>: one walk calms worry and anger better than any argument</li><li>📚 <b>Study gets sharper</b>: a moved body gives a focused mind</li><li>😴 <b>Sleep gets deeper</b>, so tomorrow's willpower is stronger</li><li>❤️ <b>The silent danger</b>: a sitting job plus no movement slowly brings weight, BP, sugar and back pain. They arrive quietly, then all at once.</li><li>👨‍👩‍👧 Your family needs you <b>strong and healthy</b> for decades, not just today</li></ul>
+  <div class="mywhy"><label>My own reason (write it once, read it every time):</label><textarea data-why="f" placeholder="E.g. I want to feel light and strong at 60…"></textarea></div>
+  <h3>3. Play the whole film.</h3>
+  <p><b>If I skip:</b></p>
+  <ul class="film"><li><b>30 min</b> comfort on the bed or phone</li><li><b>Evening</b> quiet guilt, restless body</li><li><b>Night</b> poor sleep, urges stronger</li><li><b>Soon</b> one skipped day becomes a skipped month</li></ul>
+  <p><b>If I go:</b></p>
+  <ul class="do"><li><b>First 5 min</b> slightly hard</li><li><b>10 min</b> body warms up, mind clears</li><li><b>Rest of the day</b> energy, calm, pride</li></ul>
+  <blockquote>Nobody regrets a workout. People only regret skipping one.</blockquote>
+  <h3>4. Just 5 minutes.</h3>
+  <p>Don't promise the full workout. Promise only: <b>"5 minutes. Walk to the gate and back."</b><br>After 5 minutes, you're allowed to stop. You almost never will.</p>
+  <h3>5. Picture yourself one year from now.</h3>
+  <p><b>Version A:</b> lighter, stronger, calm, urges rarely win.<br><b>Version B:</b> heavier, tired, still saying "from tomorrow".</p>
+  <p class="q">Every walk is a vote for Version A.</p>
+  <h3>6. Do ONE of these now:</h3>
+  <ul class="do"><li>👟 Shoes on, out of the door, walk 10 minutes</li><li>🦵 20 squats, right where you stand</li><li>🪜 Climb the stairs 5 times</li><li>🧘 5 minutes of stretching</li><li>🙆 Even tired: a 10-minute slow walk <b>counts</b></li></ul>
+  <h3>7. If you already missed today:</h3>
+  <p>No guilt. <b>Never miss twice.</b> A 10-minute walk before bed keeps the habit alive.</p>
+ </section>
+
+ <section data-p="s" hidden>
+  <h2>🛑 STOP. Read this slowly.</h2>
+  <p class="big">First: <b>sit at the table and open the book or lesson.</b><br>Only open it. Reading comes next.</p>
+  <h3>1. Name it.</h3>
+  <p class="say">"This is discomfort, not inability."</p>
+  <p>The mind's story: <i>"I'm drained. I'll study better tomorrow with a fresh mind."</i><br>Tomorrow's you will have the <b>same story</b>. The fresh-mind day never comes by waiting. It comes by starting.</p>
+  <blockquote>Motivation comes after action, not before it.</blockquote>
+  <h3>2. Why I must care</h3>
+  <ul class="do"><li>🎯 <b>Group 1 is a race against the calendar.</b> The exam date won't move for my mood.</li><li>👥 <b>Thousands of aspirants are studying today.</b> Each one I don't study, someone moves ahead.</li><li>📉 <b>A skipped day isn't zero, it's minus.</b> What I learned last week starts fading if I don't revise.</li><li>🔑 <b>Every kept study promise rebuilds self-respect.</b> That is the same muscle that beats urges.</li><li>🌏 The chance to serve people at a <b>much larger scale</b>, and the pride of my family</li></ul>
+  <div class="mywhy"><label>My own reason (write it once, read it every time):</label><textarea data-why="s" placeholder="E.g. Why Group 1 matters to me, and who I want to become…"></textarea></div>
+  <h3>3. Do the arithmetic.</h3>
+  <ul class="film"><li><b>1 hour a day</b> = 365 hours a year</li><li><b>Skip 2 days a week</b> = 104 hours lost, about <b>3 months</b> of study gone</li><li>Those hours hold the questions that decide the cut-off</li></ul>
+  <p class="q">Which question will I miss on exam day because of tonight?</p>
+  <h3>4. Play the whole film.</h3>
+  <p><b>If I skip:</b> phone for "5 minutes" → 1 hour gone → regret at night → exam hall: <i>"I had read this once…"</i></p>
+  <p><b>If I start:</b> 1 page → 10 minutes → mind settles → 45 minutes done → I sleep proud.</p>
+  <blockquote>Discipline costs a little today. Regret costs a lot, later.</blockquote>
+  <h3>5. Start tiny.</h3>
+  <p>Don't promise "2 hours". Promise only: <b>"ONE page" or "ONE PYQ".</b><br>Starting is the hardest part. Once you start, you'll usually continue.</p>
+  <h3>6. Drained? Use low-energy mode. It still counts.</h3>
+  <ul class="halt"><li>🔁 Revise yesterday's topic (10 min)</li><li>❓ Solve 5 PYQs</li><li>📰 Read today's editorial summary</li><li>📝 Read your one-page revision sheet</li></ul>
+  <p>Low-energy study beats zero study, every time.</p>
+  <h3>7. Picture the result day.</h3>
+  <p><b>Version A:</b> your name on the list, and you remember tonight as one of the nights you kept going.<br><b>Version B:</b> "If only I had used those evenings."</p>
+  <p class="q">Tonight decides which version you'll be.</p>
+  <h3>8. Do ONE of these now:</h3>
+  <ul class="do"><li>📖 Read one page, out loud if sleepy</li><li>✈️ Phone to airplane mode, then open the lesson</li><li>❓ Solve one PYQ</li><li>💧 Wash your face, sit straight, set the 15-minute timer above</li></ul>
+  <h3>9. If you already missed today:</h3>
+  <p><b>Never miss twice.</b> One page before bed keeps the chain alive. Tomorrow, start at 6:45 am as planned.</p>
+ </section>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='beatChargedMe_v1';
+const COLORS=['#7c3aed','#b7791f','#2b6cb0','#2f855a','#c53030','#0f766e','#9d174d','#dd6b20'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const SECTIONS=[
+  {id:'porn',name:'Morning urge protection',icon:'🛡️',color:'#7c3aed',items:[
+   'Night: phone charged OUTSIDE the bedroom',
+   'Blocker ON (password kept by someone else)',
+   'Out of bed within 1 minute of waking',
+   'Washed face + drank water before touching phone',
+   'Phone used only at the table, in a visible place',
+   'No phone in bed or behind a closed door',
+   'Urge came → stood up, left room, waited 15 min (tick if no urge)']},
+  {id:'alcohol',name:'Alcohol',icon:'🚫',color:'#b7791f',items:[
+   'Default kept: no drink today (or pre-decided limit kept at a social event)',
+   'No alcohol kept at home',
+   '6–7 pm danger hour: tea / walk / call / family, not alone',
+   'Avoided the people & places that start drinking',
+   'Craving came → "Not for the next 15 minutes" (tick if no craving)']},
+  {id:'mind',name:'Negative thoughts & emotions',icon:'🧠',color:'#2b6cb0',items:[
+   'Named the feeling ("This is anger / worry / boredom")',
+   'Wrote the thought down and asked: Is it true? Does it help?',
+   'One kind act — for myself or someone else',
+   'After any slip: noted the trigger, restarted — no self-punishment',
+   'Wrote the 3-line journal',
+   'In bed by 10:00 pm, phone outside']},
+  {id:'fit',name:'Fitness',icon:'💪',color:'#dd6b20',items:[
+   'Exercise outside 5:45–6:30 (walk / jog / bodyweight)',
+   '10-minute walk after lunch',
+   '2–3 litres of water',
+   'Home-cooked meals, no junk snacks',
+   'Woke at the fixed time (5:30)']},
+  {id:'study',name:'APPSC study',icon:'📚',color:'#2f855a',items:[
+   'Night before: lesson open on table, files downloaded',
+   'First 30 min of study on paper / notebook',
+   'Started with just ONE page',
+   'Studied in airplane mode / study profile',
+   'Morning block 6:45–7:45 done',
+   'Evening 7:00–7:45: revision + 5 PYQs',
+   'Read today\'s editorial summary']}
+];
+const TIMETABLE=[
+  ['5:30 am','Wake. Out of bed within 1 min, water, wash face. Phone stays in hall.','Morning urge',true],
+  ['5:45 am','Exercise OUTSIDE the house, till 6:30.','Urges, low mood, fitness',false],
+  ['6:45 am','Study at the table. 30 min paper, then phone in airplane mode. Till 7:45.','Putting off study',false],
+  ['7:45 am','Bath, breakfast, family, today\'s editorial.','',false],
+  ['10:00 am','Work. 10-minute walk after lunch.','Afternoon slump',false],
+  ['6:00 pm','DANGER HOUR: tea, a call, walk or family. No sitting alone.','Alcohol cravings',true],
+  ['7:00 pm','Revise + 5 PYQs, till 7:45.','',false],
+  ['8:30 pm','Dinner with family.','',false],
+  ['9:30 pm','Phone outside bedroom. Write the 3-line journal.','Late-night urges',true],
+  ['10:00 pm','Sleep.','',false]
+];
+const IFTHEN=[
+  'IF I wake up → THEN I get out of bed within 1 minute and wash my face.',
+  'IF the "one more time, it feels good" story starts → THEN I stand up, leave the room, and drink water.',
+  'IF I pick up the phone for no reason → THEN I put it down and stand up.',
+  'IF it is 6 pm and I feel like a drink → THEN I make tea and go for a 15-minute walk.',
+  'IF I go to a social event → THEN I decide my limit BEFORE going and write it down.',
+  'IF a negative thought loops → THEN I write it down and ask "Is it true? Does it help?"',
+  'IF I slip → THEN I write the trigger in the journal and restart at the next hour.',
+  'IF I don\'t feel like studying → THEN I read just one page.'
+];
+const MINIMUM=['15-minute walk','1 page of study','Phone outside the bedroom tonight','Wrote 1 line in the journal'];
+const ROLLOUT=[
+  ['Week 1','Fixed wake & sleep times + phone outside the bedroom. Nothing else.'],
+  ['Week 2','Add morning exercise (5:45–6:30).'],
+  ['Week 3','Add morning study block (6:45–7:45).'],
+  ['Week 4','Add the 6–7 pm danger-hour plan + 3-line evening journal.'],
+  ['Every Sunday','20-minute weekly review: change ONE step.']
+];
+const mk=a=>a.map(t=>({id:uid(),text:t}));
+function fresh(){return upgrade({sections:SECTIONS.map(s=>({...s,items:mk(s.items)})),ifthen:mk(IFTHEN),days:{}});}
+function upgrade(s){
+  if(!s.v2){
+    if(!s.sections.some(x=>x.id==='fit')){const f=SECTIONS.find(x=>x.id==='fit');
+      const at=s.sections.findIndex(x=>x.id==='study');const sec={...f,items:mk(f.items)};
+      at>=0?s.sections.splice(at,0,sec):s.sections.push(sec);}
+    const have=new Set((s.ifthen||[]).map(r=>r.text));
+    s.ifthen=s.ifthen||[];IFTHEN.forEach(t=>{if(!have.has(t)&&/social event|negative thought loops|6 pm/.test(t))s.ifthen.push({id:uid(),text:t});});
+    s.timetable=TIMETABLE.map(([time,text,why,risk])=>({id:uid(),time,text,why,risk}));
+    s.minimum=mk(MINIMUM);
+    s.rollout=ROLLOUT.map(([w,t])=>({id:uid(),w,text:t}));
+    s.rollDone=s.rollDone||{};
+    s.weeks=s.weeks||{};
+    Object.values(s.days||{}).forEach(d=>{if(d.note&&!d.j){d.j={good:'',trig:d.note,change:''};}});
+    s.v2=true;
+  }
+  return s;
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)return upgrade(JSON.parse(r));}catch(e){}return fresh();}
+let state=load();save();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Could not save in this browser');}}
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const shift=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ds(new Date(y,m-1,d+n));};
+const toDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const monday=s=>{const dw=(toDate(s).getDay()+6)%7;return shift(s,-dw);};
+const TODAY=ds(new Date());
+let cur=TODAY, editing=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function day(d){const x=state.days[d]||(state.days[d]={c:{},slip:{}});x.slip=x.slip||{};x.j=x.j||{good:'',trig:'',change:''};x.mc=x.mc||{};return x;}
+function peek(d){return state.days[d]||{c:{},slip:{}};}
+function pct(sec,d){if(!sec.items.length)return 0;const c=peek(d).c||{};return sec.items.filter(i=>c[i.id]).length/sec.items.length;}
+function dayTotal(d){let a=0,b=0;state.sections.forEach(s=>{a+=s.items.length;b+=s.items.filter(i=>(peek(d).c||{})[i.id]).length;});return a?b/a:0;}
+function streak(sec){let d=TODAY,n=0;if(pct(sec,d)<0.8)d=shift(d,-1);
+ while(pct(sec,d)>=0.8&&!peek(d).slip?.[sec.id]){n++;d=shift(d,-1);if(n>3650)break;}return n;}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800);}
+function mins(t){const m=String(t).match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const ap=(m[3]||'').toLowerCase();
+ if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;return h*60+ +m[2];}
+
+function renderTimetable(){
+  const el=document.getElementById('tt');
+  let nowId=null;
+  if(cur===TODAY&&!editing){const n=new Date();const nm=n.getHours()*60+n.getMinutes();
+    const sorted=state.timetable.map(r=>({id:r.id,m:mins(r.time)})).filter(r=>r.m!=null).sort((a,b)=>a.m-b.m);
+    sorted.forEach(r=>{if(r.m<=nm)nowId=r.id;});}
+  el.innerHTML=state.timetable.map((r,i)=>editing
+   ?`<li class="edit ${r.risk?'risk':''}"><div class="er"><input class="edit-in" style="width:110px" data-act="ttime" data-i="${r.id}" value="${esc(r.time)}">
+      <label style="display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" data-act="trisk" data-i="${r.id}" ${r.risk?'checked':''}> danger time</label>
+      <button class="del" data-act="tdel" data-i="${r.id}">✕</button></div>
+      <input class="edit-in" data-act="ttext" data-i="${r.id}" value="${esc(r.text)}" placeholder="What I do">
+      <input class="edit-in" data-act="twhy" data-i="${r.id}" value="${esc(r.why)}" placeholder="Protects me from… (optional)"></li>`
+   :`<li class="${r.risk?'risk':''} ${r.id===nowId?'now':''}"><span class="tm">${esc(r.time)}${r.id===nowId?'<br><small style="font-weight:400">◀ now</small>':''}</span>
+      <span class="tx">${esc(r.text)}${r.why?`<span class="why">Protects from: ${esc(r.why)}</span>`:''}</span></li>`).join('');
+  const add=document.getElementById('ttadd');
+  add.style.display=editing?'flex':'none';
+  add.innerHTML=editing?`<input class="edit-in" style="width:100px" id="newtt_time" placeholder="7:00 pm"><input class="edit-in" id="newtt_text" placeholder="What I do"><button class="pri" data-act="tadd">Add</button>`:'';
+}
+
+function renderWeek(){
+  const mon=monday(cur);const sun=shift(mon,6);
+  const f=s=>toDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  document.getElementById('wklabel').textContent=`Week ${f(mon)} – ${f(sun)}`;
+  const upto=sun<TODAY?sun:TODAY;
+  const daysIn=[];for(let d=mon;d<=upto;d=shift(d,1))daysIn.push(d);
+  const rows=state.sections.map(s=>{const avg=daysIn.length?daysIn.reduce((a,d)=>a+pct(s,d),0)/daysIn.length:0;
+    const slips=daysIn.filter(d=>peek(d).slip?.[s.id]).length;return {s,avg,slips};});
+  const low=rows.length?rows.reduce((a,b)=>b.avg<a.avg?b:a):null;
+  document.getElementById('wktable').innerHTML=daysIn.length?rows.map(r=>`<tr class="${r===low?'low':''}"><td>${esc(r.s.icon)} ${esc(r.s.name)}${r.slips?` · ${r.slips} slip${r.slips>1?'s':''}`:''}</td><td>${Math.round(r.avg*100)}%</td></tr>`).join(''):'<tr><td>This week hasn\'t started yet.</td><td></td></tr>';
+  const W=state.weeks[mon]||{};
+  document.querySelectorAll('[data-w]').forEach(t=>{const k=t.dataset.w;
+    t.value=W[k]||'';
+    if(k==='weak')t.placeholder=low&&daysIn.length?`Suggested: ${low.s.name} (${Math.round(low.avg*100)}%)`:'';});
+}
+
+function renderRoll(){
+  document.getElementById('roll').innerHTML=state.rollout.map(r=>editing
+   ?`<li><input class="edit-in" style="width:110px" data-act="rw" data-i="${r.id}" value="${esc(r.w)}"><input class="edit-in" data-act="rt" data-i="${r.id}" value="${esc(r.text)}"></li>`
+   :`<li><input type="checkbox" data-act="roll" data-i="${r.id}" ${state.rollDone[r.id]?'checked':''}><span><span class="wkn">${esc(r.w)}:</span> ${esc(r.text)}</span></li>`).join('');
+}
+
+function render(){
+ document.body.classList.toggle('editing',editing);
+ document.getElementById('editbtn').textContent=editing?'✔ Done editing':'✏️ Edit steps';
+ document.getElementById('addsec').style.display=editing?'':'none';
+ const dt=toDate(cur);
+ const rel=cur===TODAY?'Today':cur===shift(TODAY,-1)?'Yesterday':cur===shift(TODAY,1)?'Tomorrow':'';
+ document.getElementById('dlabel').innerHTML=esc(dt.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'<small>'+(rel||'&nbsp;')+'</small>';
+ const D=peek(cur);const C=D.c||{};
+ // never miss twice
+ const y=shift(cur,-1);const yt=dayTotal(y);
+ document.getElementById('missBanner').innerHTML=state.days[y]&&yt<0.5&&!editing
+  ?`<div class="banner miss">⚠️ Yesterday was below 50%. <b>Never miss twice.</b> If today is heavy, do the minimum version, but do it.</div>`:'';
+ let all=0,done=0;
+ document.getElementById('sections').innerHTML=state.sections.map((sec,si)=>{
+  all+=sec.items.length;done+=sec.items.filter(i=>C[i.id]).length;
+  const p=Math.round(pct(sec,cur)*100);
+  let dots='';for(let k=13;k>=0;k--){const d=shift(cur,-k);const v=pct(sec,d);const sl=peek(d).slip?.[sec.id];
+   dots+=`<span class="${sl?'slip':v>=0.8?'f':v>0?'p':''} ${d===cur?'today':''}" title="${d}"></span>`;}
+  const items=sec.items.map(it=>editing
+   ?`<li class="item"><input type="text" data-act="itext" data-s="${si}" data-i="${it.id}" value="${esc(it.text)}"><button class="del" data-act="idel" data-s="${si}" data-i="${it.id}">✕</button></li>`
+   :`<li class="item ${C[it.id]?'done':''}"><label><input type="checkbox" data-act="tick" data-i="${it.id}" ${C[it.id]?'checked':''}><span class="t">${esc(it.text)}</span></label></li>`).join('');
+  const head=editing
+   ?`<div style="display:flex;gap:8px"><input class="edit-in" style="width:56px;text-align:center" data-act="sicon" data-s="${si}" value="${esc(sec.icon)}"><input class="edit-in" data-act="sname" data-s="${si}" value="${esc(sec.name)}"><button class="del" data-act="sdel" data-s="${si}">Delete group</button></div>`
+   :`<h2>${esc(sec.icon)} ${esc(sec.name)}</h2>`;
+  return `<div class="card" style="--c:${sec.color}">
+   <div class="chead">${head}
+    <div class="meta"><span>${p}% today</span><span>🔥 ${streak(sec)}-day streak</span></div>
+    <div class="dots">${dots}</div></div>
+   <ul>${items||'<li class="item" style="color:var(--mute)">No steps yet. Tap Edit steps to add.</li>'}</ul>
+   ${editing?`<div class="addrow"><input type="text" class="edit-in" id="new_${si}" placeholder="New step…"><button class="pri" data-act="iadd" data-s="${si}">Add</button></div>`:''}
+   ${!editing?`<label class="slip"><input type="checkbox" data-act="slip" data-s="${sec.id}" ${D.slip?.[sec.id]?'checked':''}> I slipped today. I'll note the trigger in the journal and restart at the next hour.</label>`:''}
+  </div>`;}).join('');
+ const tp=all?Math.round(done/all*100):0;
+ document.getElementById('totaltxt').textContent=`${done}/${all} · ${tp}%`;
+ document.getElementById('totalbar').style.width=tp+'%';
+ // minimum version
+ document.getElementById('minday').checked=!!D.min;
+ const mb=document.getElementById('minbox');
+ if(editing){mb.innerHTML=`<div class="minbox"><b>Minimum version steps</b><ul>${state.minimum.map(m=>`<li style="display:flex;gap:6px"><input class="edit-in" data-act="mtext" data-i="${m.id}" value="${esc(m.text)}"><button class="del" data-act="mdel" data-i="${m.id}">✕</button></li>`).join('')}</ul><div style="display:flex;gap:6px;margin-top:6px"><input class="edit-in" id="newmin" placeholder="New minimum step"><button class="pri" data-act="madd">Add</button></div></div>`;}
+ else if(D.min){const mc=D.mc||{};mb.innerHTML=`<div class="minbox"><b>Minimum today. Just these keep the streak alive in spirit:</b><ul>${state.minimum.map(m=>`<li><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" style="width:22px;height:22px;accent-color:#b7791f" data-act="mtick" data-i="${m.id}" ${mc[m.id]?'checked':''}> ${esc(m.text)}</label></li>`).join('')}</ul></div>`;}
+ else mb.innerHTML='';
+ // if-then
+ document.getElementById('ifthen').innerHTML=state.ifthen.map(r=>editing
+  ?`<li style="display:flex;gap:8px"><input type="text" class="edit-in" data-act="ftext" data-i="${r.id}" value="${esc(r.text)}"><button class="del" data-act="fdel" data-i="${r.id}">✕</button></li>`
+  :`<li>${esc(r.text).replace(/^(IF)/,'<b>IF</b>').replace(/(→\s*THEN)/,'<b>$1</b>')}</li>`).join('');
+ const ia=document.getElementById('ifadd');ia.style.display=editing?'flex':'none';
+ ia.innerHTML=editing?`<input type="text" class="edit-in" id="newif" placeholder="IF … → THEN …"><button class="pri" data-act="fadd">Add</button>`:'';
+ // journal
+ const J=D.j||{};document.querySelectorAll('[data-j]').forEach(t=>t.value=J[t.dataset.j]||'');
+ renderTimetable();renderWeek();renderRoll();
+}
+
+document.addEventListener('change',e=>{
+ const t=e.target,a=t.dataset.act;
+ if(t.id==='minday'){day(cur).min=t.checked;save();render();if(t.checked)toast('Small is fine. Just don\'t miss.');return;}
+ if(!a)return;
+ if(a==='tick'){const d=day(cur);if(t.checked)d.c[t.dataset.i]=true;else delete d.c[t.dataset.i];save();render();if(t.checked&&cur===TODAY)toast('Promise kept ✔');}
+ else if(a==='slip'){const d=day(cur);if(t.checked)d.slip[t.dataset.s]=true;else delete d.slip[t.dataset.s];save();render();if(t.checked)toast('Noted. Restart at the next hour, not tomorrow.');}
+ else if(a==='mtick'){const d=day(cur);if(t.checked)d.mc[t.dataset.i]=true;else delete d.mc[t.dataset.i];save();}
+ else if(a==='roll'){if(t.checked)state.rollDone[t.dataset.i]=true;else delete state.rollDone[t.dataset.i];save();if(t.checked)toast('Layer added. Keep it stable before the next.');}
+ else if(a==='trisk'){const r=state.timetable.find(x=>x.id===t.dataset.i);if(r)r.risk=t.checked;save();render();}
+});
+document.addEventListener('input',e=>{
+ const t=e.target,a=t.dataset.act;
+ if(t.dataset.j){day(cur).j[t.dataset.j]=t.value;save();return;}
+ if(t.dataset.w){const m=monday(cur);(state.weeks[m]=state.weeks[m]||{})[t.dataset.w]=t.value;save();return;}
+ if(!a)return;
+ const s=state.sections[t.dataset.s];const id=t.dataset.i;
+ const tt=()=>state.timetable.find(x=>x.id===id);
+ if(a==='itext'){const it=s.items.find(i=>i.id===id);if(it)it.text=t.value;}
+ else if(a==='sname')s.name=t.value;
+ else if(a==='sicon')s.icon=t.value;
+ else if(a==='ftext'){const r=state.ifthen.find(x=>x.id===id);if(r)r.text=t.value;}
+ else if(a==='ttime'){const r=tt();if(r)r.time=t.value;}
+ else if(a==='ttext'){const r=tt();if(r)r.text=t.value;}
+ else if(a==='twhy'){const r=tt();if(r)r.why=t.value;}
+ else if(a==='mtext'){const r=state.minimum.find(x=>x.id===id);if(r)r.text=t.value;}
+ else if(a==='rw'){const r=state.rollout.find(x=>x.id===id);if(r)r.w=t.value;}
+ else if(a==='rt'){const r=state.rollout.find(x=>x.id===id);if(r)r.text=t.value;}
+ else return;
+ save();
+});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.i;
+ if(a==='idel'){const s=state.sections[t.dataset.s];s.items=s.items.filter(i=>i.id!==id);}
+ else if(a==='iadd'){const v=document.getElementById('new_'+t.dataset.s).value.trim();if(!v)return;state.sections[t.dataset.s].items.push({id:uid(),text:v});}
+ else if(a==='sdel'){if(!twoTap())return;state.sections.splice(+t.dataset.s,1);}
+ else if(a==='fdel'){state.ifthen=state.ifthen.filter(r=>r.id!==id);}
+ else if(a==='fadd'){const v=document.getElementById('newif').value.trim();if(!v)return;state.ifthen.push({id:uid(),text:v});}
+ else if(a==='tdel'){state.timetable=state.timetable.filter(r=>r.id!==id);}
+ else if(a==='tadd'){const tm=document.getElementById('newtt_time').value.trim(),tx=document.getElementById('newtt_text').value.trim();if(!tm||!tx)return toast('Enter a time and what you do');
+   state.timetable.push({id:uid(),time:tm,text:tx,why:'',risk:false});state.timetable.sort((x,y)=>(mins(x.time)??9999)-(mins(y.time)??9999));}
+ else if(a==='mdel'){state.minimum=state.minimum.filter(r=>r.id!==id);}
+ else if(a==='madd'){const v=document.getElementById('newmin').value.trim();if(!v)return;state.minimum.push({id:uid(),text:v});}
+ else return;
+ save();render();
+});
+let pend=0;function twoTap(){if(Date.now()-pend<3000){pend=0;return true;}pend=Date.now();toast('Tap again to confirm');return false;}
+
+document.getElementById('prev').onclick=()=>{cur=shift(cur,-1);render();};
+document.getElementById('next').onclick=()=>{cur=shift(cur,1);render();};
+document.getElementById('editbtn').onclick=()=>{
+  if(editing)state.timetable.sort((x,y)=>(mins(x.time)??9999)-(mins(y.time)??9999)),save();
+  editing=!editing;render();window.scrollTo({top:0,behavior:'smooth'});};
+document.getElementById('addsec').onclick=()=>{state.sections.push({id:uid(),name:'New group',icon:'⭐',color:COLORS[state.sections.length%COLORS.length],items:[]});save();render();};
+document.getElementById('exp').onclick=()=>{
+ try{state.why={f:localStorage.getItem('sosWhy_f')||'',s:localStorage.getItem('sosWhy_s')||''};}catch(e){}
+ const b=new Blob([JSON.stringify(state,null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='beat-charged-me-backup-'+TODAY+'.json';
+ document.body.appendChild(a);a.click();a.remove();toast('Backup downloaded');};
+document.getElementById('imp').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const s=JSON.parse(r.result);if(!s.sections||!s.days)throw 0;state=upgrade(s);if(s.why){try{localStorage.setItem('sosWhy_f',s.why.f||'');localStorage.setItem('sosWhy_s',s.why.s||'');document.querySelectorAll('textarea[data-why]').forEach(t=>t.value=s.why[t.dataset.why]||'');}catch(e){}}save();render();toast('Backup restored');}catch(err){toast('Not a valid backup file');}};r.readAsText(f);e.target.value='';};
+document.getElementById('reset').onclick=()=>{if(!twoTap())return;state=fresh();save();cur=TODAY;render();toast('Reset to default steps');};
+// ---- Urge card ----
+(function(){
+ const sos=document.getElementById('sos'),body=sos.querySelector('.sosbody');
+ function show(p){sos.querySelectorAll('[data-sos]').forEach(b=>b.classList.toggle('on',b.dataset.sos===p));
+  sos.querySelectorAll('section[data-p]').forEach(s=>s.hidden=s.dataset.p!==p);body.scrollTop=0;}
+ document.getElementById('sosbtn').onclick=()=>{sos.classList.add('open');document.body.classList.add('sos-open');show(localStorage.getItem('sosLast')||'u');};
+ document.getElementById('sosx').onclick=()=>{sos.classList.remove('open');document.body.classList.remove('sos-open');};
+ sos.querySelectorAll('[data-sos]').forEach(b=>b.onclick=()=>{show(b.dataset.sos);try{localStorage.setItem('sosLast',b.dataset.sos);}catch(e){}});
+ sos.querySelectorAll('textarea[data-why]').forEach(t=>{const k='sosWhy_'+t.dataset.why;try{t.value=localStorage.getItem(k)||'';}catch(e){}
+  t.addEventListener('input',()=>{try{localStorage.setItem(k,t.value);}catch(e){}});});
+ let end=0,tm=null;const wb=document.getElementById('wavebtn'),wt=document.getElementById('wavet');
+ function tick(){const left=Math.max(0,Math.round((end-Date.now())/1000));
+  wt.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(left<=0){clearInterval(tm);tm=null;wb.textContent='⏱ Start 15-minute wave timer';wt.textContent='🌊 The wave passed.';toast('15 minutes done. The wave passed. Decide again, calmly.');}}
+ wb.onclick=()=>{if(tm){clearInterval(tm);tm=null;wb.textContent='⏱ Start 15-minute wave timer';wt.textContent='';return;}
+  end=Date.now()+15*60*1000;tm=setInterval(tick,1000);tick();wb.textContent='Stop timer';};
+})();
+render();
+setInterval(()=>{if(!editing&&cur===TODAY&&!document.activeElement.matches('textarea,input[type=text]'))renderTimetable();},60000);
+</script>
+</body>
+</html>
